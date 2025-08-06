@@ -1,0 +1,236 @@
+{
+  "name": "My workflow 8",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "597928a0-d765-4a29-9760-2989c4e3538d",
+      "name": "Start Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q",
+          "mode": "list",
+          "cachedResultName": "Backlink for seo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Client Details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c4575a69-5db7-4bd7-816f-4e72925c7607",
+      "name": "Read Client Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        -176,
+        64
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jFsy4wpOrlovuIOe",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q",
+          "mode": "list",
+          "cachedResultName": "Backlink for seo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 98810488,
+          "mode": "list",
+          "cachedResultName": "Target Blog Sites",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit#gid=98810488"
+        },
+        "options": {}
+      },
+      "id": "c1ce77e3-206a-419c-93c6-7948c4f8f3f2",
+      "name": "Read Blog List",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        -176,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jFsy4wpOrlovuIOe",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Get client info (first row only)\nconst clientRaw = $items(\"Read Client Sheet\")[0].json;\nconst client = {\n  website_name: clientRaw[\"1\"],\n  email: clientRaw[\"2\"],\n  password: clientRaw[\"3\"],\n  bio: clientRaw[\"4\"],\n  website_url: clientRaw[\"5\"]\n};\n\n// For each blog, return client info + blog URL\nreturn items.map(item => {\n  return {\n    json: {\n      blog_url: item.json[\"0\"],\n      name: client.website_name,\n      email: client.email,\n      password: client.password,\n      website: client.website_url,\n      bio: client.bio\n    }\n  };\n});"
+      },
+      "id": "bbf0a7f2-77fe-45d2-8d48-979518eba199",
+      "name": "Prepare Signup Entries",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        32,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "url": "={{$json.blog_url}}/signup",
+        "options": {}
+      },
+      "id": "3a3d9856-8590-4bd9-9c98-9acf31d4a9c7",
+      "name": "Signup via HTTP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        224,
+        176
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "9YatGoDG6rsl5k6M",
+          "name": "Unnamed credential 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "return [\n  {\n    json: {\n      blog_url: $json.blog_url,\n      website: $json.website,\n      status: $json.status || 'Success',\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "b01d2cd4-209b-44fe-91fb-784df33fdba0",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        432,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q",
+          "mode": "list",
+          "cachedResultName": "Backlink for seo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 412776073,
+          "mode": "list",
+          "cachedResultName": "Result",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1N5-Bu7Xyke4Xqg20cg92gvAXtmtf7rqFprlyJc5iS5Q/edit#gid=412776073"
+        },
+        "options": {}
+      },
+      "id": "8a0f1380-3c65-451d-af85-c5d8872ffd2a",
+      "name": "Write to Result Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        624,
+        176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "jFsy4wpOrlovuIOe",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Client Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Blog List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Blog List": {
+      "main": [
+        [
+          {
+            "node": "Prepare Signup Entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Signup Entries": {
+      "main": [
+        [
+          {
+            "node": "Signup via HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signup via HTTP": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Output": {
+      "main": [
+        [
+          {
+            "node": "Write to Result Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "85d00ad2-b308-4088-abc3-339505cef27b",
+  "meta": {
+    "instanceId": "5082a7881e77d4fb97c41541e859af6c72fd786baf1386cd4a525654f6a3f1a0"
+  },
+  "id": "GvH9ZHgEqTS6jq12",
+  "tags": []
+}

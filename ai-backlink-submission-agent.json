@@ -1,0 +1,181 @@
+{
+  "name": "AI Backlink Submission Agent",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Start Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        200
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Read Client Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        300,
+        100
+      ],
+      "parameters": {
+        "operation": "read",
+        "sheetId": "{{CLIENT_SHEET_ID}}",
+        "range": "Sheet1!A:F",
+        "options": {
+          "valueRenderMode": "UNFORMATTED_VALUE",
+          "majorDimension": "ROWS"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "Read Blog List",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        300,
+        300
+      ],
+      "parameters": {
+        "operation": "read",
+        "sheetId": "{{BLOG_SHEET_ID}}",
+        "range": "Sheet1!A:A",
+        "options": {
+          "valueRenderMode": "UNFORMATTED_VALUE",
+          "majorDimension": "ROWS"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Prepare Backlink Entries",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "functionCode": "// Get first client row\nconst clientRaw = $items(\"Read Client Sheet\")[0].json;\nconst client = {\n  sno: clientRaw[\"0\"],\n  website_name: clientRaw[\"1\"],\n  email: clientRaw[\"2\"],\n  password: clientRaw[\"3\"],\n  bio: clientRaw[\"4\"],\n  website_url: clientRaw[\"5\"]\n};\n\n// Merge blog URL with client info\nreturn items.map(item => {\n  return {\n    json: {\n      blog_url: item.json[\"0\"],\n      client_name: client.website_name,\n      website: client.website_url,\n      status: \"Pending\",\n      timestamp: new Date().toISOString()\n    }\n  };\n});"
+      }
+    },
+    {
+      "id": "5",
+      "name": "Simulate Submission",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        700,
+        200
+      ],
+      "parameters": {
+        "waitTime": 2,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "6",
+      "name": "Write to Result Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "operation": "append",
+        "sheetId": "{{RESULT_SHEET_ID}}",
+        "range": "Sheet1!A:D",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Client Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Blog List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Client Sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare Backlink Entries",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read Blog List": {
+      "main": [
+        [
+          {
+            "node": "Prepare Backlink Entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Backlink Entries": {
+      "main": [
+        [
+          {
+            "node": "Simulate Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate Submission": {
+      "main": [
+        [
+          {
+            "node": "Write to Result Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "tags": [],
+  "versionId": "2"
+}

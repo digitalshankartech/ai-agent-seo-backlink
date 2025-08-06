@@ -1,0 +1,103 @@
+{
+  "name": "Backlink AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{CLIENT_SHEET_ID}}",
+        "range": "Sheet1!A:F",
+        "valueRenderMode": "UNFORMATTED_VALUE",
+        "majorDimension": "ROWS"
+      },
+      "id": "read-client-sheet",
+      "name": "Read Client Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{BLOG_SHEET_ID}}",
+        "range": "Sheet1!A:A",
+        "valueRenderMode": "UNFORMATTED_VALUE",
+        "majorDimension": "ROWS"
+      },
+      "id": "read-blog-sheet",
+      "name": "Read Blog Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        100,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const client = items[0].json;\nconst blogs = $items(1).map(blog => blog.json);\n\nconst results = blogs.map((blog, index) => {\n  return {\n    json: {\n      blog_url: blog[\"0\"],\n      client_name: client[\"2\"],\n      website: client[\"6\"],\n      status: 'Pending',\n      notes: 'To be submitted manually via form.'\n    }\n  };\n});\n\nreturn results;"
+      },
+      "id": "generate-submissions",
+      "name": "Generate Submission Data",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        300,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{RESULT_SHEET_ID}}",
+        "range": "Sheet1!A:D",
+        "valueInputMode": "RAW"
+      },
+      "id": "write-result-sheet",
+      "name": "Write Result Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        500,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Read Client Sheet": {
+      "main": [
+        [
+          {
+            "node": "Generate Submission Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Blog Sheet": {
+      "main": [
+        [
+          {
+            "node": "Generate Submission Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Generate Submission Data": {
+      "main": [
+        [
+          {
+            "node": "Write Result Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

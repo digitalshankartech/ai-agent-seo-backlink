@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Work Search UI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .custom-box {
+      min-width: 120px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ccc;
+      background-color: #f8f9fa;
+      font-weight: bold;
+    }
+    .scroll-row {
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container mt-5">
+  
+  <!-- Top Section (optional search part) -->
+  <div class="mb-5 p-3 m-lg-5 border rounded bg-light">
+    <div class="row g-3">
+      <div class="col-12">
+        <input type="text" class="form-control" placeholder="From">
+      </div>
+      <div class="col-12">
+        <input type="text" class="form-control" placeholder="To">
+      </div>
+      <div class="col-12">
+        <select class="form-select">
+          <option selected>Select Service</option>
+          <option value="1">Service 1</option>
+          <option value="2">Service 2</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <input type="date" class="form-control">
+      </div>
+      <div class="col-12 text-center">
+        <button class="btn btn-dark w-15">🔍 Search Work</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Date Line -->
+  <p><strong>Today Sun 16 Jun (13/02/2025)</strong></p>
+
+  <!-- Boxes Row -->
+  <div class="d-flex scroll-row gap-2 p-3 border rounded">
+    <div class="custom-box">Labour 20</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+    <div class="custom-box">box-1</div>
+  </div>
+</div>
+
+</body>
+</html>

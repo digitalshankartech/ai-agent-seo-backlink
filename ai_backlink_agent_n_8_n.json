@@ -1,0 +1,100 @@
+{
+  "nodes": [
+    {
+      "id": "trigger",
+      "type": "manualTrigger",
+      "name": "Manual Trigger"
+    },
+    {
+      "id": "readSourceSheet",
+      "type": "googleSheets",
+      "name": "Read Source Sheet",
+      "parameters": {
+        "operation": "readRows",
+        "sheetId": "<source_google_sheet_id>",
+        "range": "source_sites!A1:C"
+      }
+    },
+    {
+      "id": "readTargetSheet",
+      "type": "googleSheets",
+      "name": "Read Target Sheet",
+      "parameters": {
+        "operation": "readRows",
+        "sheetId": "<target_google_sheet_id>",
+        "range": "target_sites!A1:D"
+      }
+    },
+    {
+      "id": "splitTargets",
+      "type": "splitInBatches",
+      "name": "Loop Through Targets",
+      "parameters": {
+        "batchSize": 1
+      }
+    },
+    {
+      "id": "generateMessage",
+      "type": "openai",
+      "name": "Generate Outreach Email",
+      "parameters": {
+        "model": "gpt-3.5-turbo",
+        "prompt": "You are an expert SEO outreach agent.\n\nYour task is to generate a professional and personalized outreach message for acquiring a high-quality backlink.\n\nHere is the context:\n- My website is: {{ $json[\"source_domain\"] }} (name: {{ $json[\"source_name\"] }})\n- The topic/focus of my website: {{ $json[\"source_topic\"] }}\n- I want a backlink from the following website: {{ $json[\"target_domain\"] }} (name: {{ $json[\"target_name\"] }})\n- Their website topic: {{ $json[\"target_topic\"] }}\n- Reason for outreach: {{ $json[\"method\"] }}\n\nGenerate an email that:\n- Sounds professional but friendly\n- Has a subject line\n- Introduces our site and purpose\n- Highlights value to the target website\n- Ends with a clear call to action\n\nFormat the output in JSON like:\n{\n  \"subject\": \"...\",\n  \"body\": \"...\"\n}"
+      }
+    },
+    {
+      "id": "sendEmail",
+      "type": "gmail",
+      "name": "Send Outreach Email",
+      "parameters": {
+        "to": "{{ $json[\"contact_email\"] || 'info@' + $json[\"target_domain\"] }}",
+        "subject": "{{ $json[\"subject\"] }}",
+        "body": "{{ $json[\"body\"] }}"
+      }
+    },
+    {
+      "id": "logStatus",
+      "type": "googleSheets",
+      "name": "Log to Status Sheet",
+      "parameters": {
+        "operation": "appendRow",
+        "sheetId": "<status_google_sheet_id>",
+        "range": "backlink_status!A1:F",
+        "data": {
+          "source_domain": "{{ $json[\"source_domain\"] }}",
+          "target_domain": "{{ $json[\"target_domain\"] }}",
+          "outreach_status": "Pending",
+          "backlink_url": "",
+          "message_sent": "Yes",
+          "date": "{{ $now }}"
+        }
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "trigger",
+      "to": "readSourceSheet"
+    },
+    {
+      "from": "readSourceSheet",
+      "to": "readTargetSheet"
+    },
+    {
+      "from": "readTargetSheet",
+      "to": "splitTargets"
+    },
+    {
+      "from": "splitTargets",
+      "to": "generateMessage"
+    },
+    {
+      "from": "generateMessage",
+      "to": "sendEmail"
+    },
+    {
+      "from": "sendEmail",
+      "to": "logStatus"
+    }
+  ]
+}

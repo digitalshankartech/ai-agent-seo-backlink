@@ -1,0 +1,122 @@
+{
+  "name": "Backlink Creator AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "sheetId": "{{CLIENT_SHEET_ID}}",
+        "range": "Sheet1!A:F"
+      },
+      "id": "client-sheet",
+      "name": "Client Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [200, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credentials-id",
+          "name": "your-credentials-name"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "sheetId": "{{BLOG_SHEET_ID}}",
+        "range": "Sheet1!A:B"
+      },
+      "id": "blog-sheet",
+      "name": "Blog Website Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [200, 400],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credentials-id",
+          "name": "your-credentials-name"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gpt-4",
+        "prompt": "Create a short blog submission message for backlink creation. Business name: {{$json[\"Name\"]}}, Website: {{$json[\"WebsiteURL\"]}}, Bio: {{$json[\"Bio\"]}}",
+        "temperature": 0.7
+      },
+      "id": "ai-content",
+      "name": "Generate Content",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "your-openai-credentials-id",
+          "name": "your-openai-credentials-name"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "sheetId": "{{RESULT_SHEET_ID}}",
+        "range": "Sheet1!A:D",
+        "options": {}
+      },
+      "id": "result-sheet",
+      "name": "Save Result",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [600, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credentials-id",
+          "name": "your-credentials-name"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "Website",
+              "value": "={{$node[\"blog-sheet\"].json[\"Website\"]}}"
+            },
+            {
+              "name": "Business Name",
+              "value": "={{$node[\"client-sheet\"].json[\"Name\"]}}"
+            },
+            {
+              "name": "Website URL",
+              "value": "={{$node[\"client-sheet\"].json[\"WebsiteURL\"]}}"
+            },
+            {
+              "name": "Content",
+              "value": "={{$node[\"ai-content\"].json[\"text\"]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-data",
+      "name": "Set Result Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [500, 300]
+    }
+  ],
+  "connections": {
+    "client-sheet": {
+      "main": [[{"node": "ai-content","type": "main","index": 0}]]
+    },
+    "blog-sheet": {
+      "main": [[{"node": "ai-content","type": "main","index": 0}]]
+    },
+    "ai-content": {
+      "main": [[{"node": "set-data","type": "main","index": 0}]]
+    },
+    "set-data": {
+      "main": [[{"node": "result-sheet","type": "main","index": 0}]]
+    }
+  }
+}

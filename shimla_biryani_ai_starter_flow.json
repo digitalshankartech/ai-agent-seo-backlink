@@ -1,0 +1,120 @@
+{
+  "name": "Shimla Biryani AI Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "shimla-biryani-bot",
+        "method": "POST",
+        "responseMode": "onReceived"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-3.5-turbo",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are an AI assistant for a biryani restaurant. Identify the user's intent from the message."
+          },
+          {
+            "role": "user",
+            "content": "User said: {{$json[\"body\"]}}. Classify this into one of these intents: Outlet Info, Menu Info, Place Order, Offers, Human Support. Respond with only the intent name."
+          }
+        ]
+      },
+      "name": "Detect Intent",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-api-credential-id",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "propertyName": "intent",
+        "propertyValue": "={{$json[\"choices\"][0][\"message\"][\"content\"]}}"
+      },
+      "name": "Set Intent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{$json[\"intent\"]}}",
+        "rules": [
+          {
+            "value2": "Outlet Info",
+            "operation": "equal"
+          },
+          {
+            "value2": "Menu Info",
+            "operation": "equal"
+          },
+          {
+            "value2": "Place Order",
+            "operation": "equal"
+          },
+          {
+            "value2": "Offers",
+            "operation": "equal"
+          },
+          {
+            "value2": "Human Support",
+            "operation": "equal"
+          }
+        ]
+      },
+      "name": "Route Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [950, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Detect Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Intent": {
+      "main": [
+        [
+          {
+            "node": "Set Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Intent": {
+      "main": [
+        [
+          {
+            "node": "Route Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false
+}

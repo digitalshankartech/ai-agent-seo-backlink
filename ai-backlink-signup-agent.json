@@ -1,0 +1,229 @@
+{
+  "name": "AI Backlink Auto Signup Agent",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Start Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Read Client Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        300,
+        200
+      ],
+      "parameters": {
+        "operation": "read",
+        "sheetId": "{{CLIENT_SHEET_ID}}",
+        "range": "Sheet1!A:F",
+        "options": {
+          "valueRenderMode": "UNFORMATTED_VALUE",
+          "majorDimension": "ROWS"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "Read Blog List",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        300,
+        400
+      ],
+      "parameters": {
+        "operation": "read",
+        "sheetId": "{{BLOG_SHEET_ID}}",
+        "range": "Sheet1!A:A",
+        "options": {
+          "valueRenderMode": "UNFORMATTED_VALUE",
+          "majorDimension": "ROWS"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Prepare Signup Entries",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "functionCode": "// Get client info (first row only)\nconst clientRaw = $items(\"Read Client Sheet\")[0].json;\nconst client = {\n  website_name: clientRaw[\"1\"],\n  email: clientRaw[\"2\"],\n  password: clientRaw[\"3\"],\n  bio: clientRaw[\"4\"],\n  website_url: clientRaw[\"5\"]\n};\n\n// For each blog, return client info + blog URL\nreturn items.map(item => {\n  return {\n    json: {\n      blog_url: item.json[\"0\"],\n      name: client.website_name,\n      email: client.email,\n      password: client.password,\n      website: client.website_url,\n      bio: client.bio\n    }\n  };\n});"
+      }
+    },
+    {
+      "id": "5",
+      "name": "Signup via HTTP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "url": "={{$json.blog_url}}/signup",
+        "method": "POST",
+        "responseFormat": "json",
+        "bodyContentType": "form-urlencoded",
+        "options": {},
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "name",
+              "value": "={{$json.name}}"
+            },
+            {
+              "name": "email",
+              "value": "={{$json.email}}"
+            },
+            {
+              "name": "password",
+              "value": "={{$json.password}}"
+            },
+            {
+              "name": "website",
+              "value": "={{$json.website}}"
+            },
+            {
+              "name": "bio",
+              "value": "={{$json.bio}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "functionCode": "return [\n  {\n    json: {\n      blog_url: $json.blog_url,\n      website: $json.website,\n      status: $json.status || 'Success',\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      }
+    },
+    {
+      "id": "7",
+      "name": "Write to Result Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "operation": "append",
+        "sheetId": "{{RESULT_SHEET_ID}}",
+        "range": "Sheet1!A:D",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-credential-id",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Client Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Blog List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Client Sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare Signup Entries",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Read Blog List": {
+      "main": [
+        [
+          {
+            "node": "Prepare Signup Entries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Signup Entries": {
+      "main": [
+        [
+          {
+            "node": "Signup via HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signup via HTTP": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Output": {
+      "main": [
+        [
+          {
+            "node": "Write to Result Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

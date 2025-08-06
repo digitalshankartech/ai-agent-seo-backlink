@@ -1,0 +1,87 @@
+{
+  "name": "Backlink AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{CLIENT_SHEET_ID}}",
+        "range": "Sheet1!A:F"
+      },
+      "id": "clientSheet",
+      "name": "Read Client Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [100, 100]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{BLOG_SHEET_ID}}",
+        "range": "Sheet1!A:A"
+      },
+      "id": "blogSheet",
+      "name": "Read Blog List",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4",
+        "prompt": "Create a blog submission form content for the following business:\n\nBusiness Name: {{$json[\"Name\"]}}\nEmail: {{$json[\"Email\"]}}\nBio: {{$json[\"Bio\"]}}\nWebsite: {{$json[\"WebsiteURL\"]}}\n\nGenerate a suitable blog post title, summary, and tags for backlink submission."
+      },
+      "id": "aiContent",
+      "name": "Generate AI Content",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 1,
+      "position": [300, 100]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "{{RESULT_SHEET_ID}}",
+        "range": "Sheet1!A1",
+        "options": {},
+        "valueInputMode": "RAW",
+        "dataToSend": [
+          {
+            "values": [
+              "{{$json[\"Website\"]}}",
+              "{{$json[\"WebsiteURL\"]}}",
+              "{{$node[\"Generate AI Content\"].json[\"choices\"][0][\"text\"]}}"
+            ]
+          }
+        ]
+      },
+      "id": "logSheet",
+      "name": "Log to Result Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [500, 100]
+    }
+  ],
+  "connections": {
+    "Read Client Sheet": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Content": {
+      "main": [
+        [
+          {
+            "node": "Log to Result Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
